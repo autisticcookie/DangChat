@@ -1,24 +1,23 @@
 
-document.addEventListener("DOMContentLoaded", () => {
-  const button = document.getElementById("google-login");
+const SUPABASE_URL = "https://wsbxreewimndrdppnvuj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_BF8pGlewrYwnt3O6F41dNA_vf69ztnX";
 
-  if (!button) {
-    console.error("Google button not found!");
-    return;
-  }
+const supabase = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
 
-  button.addEventListener("click", async () => {
-    console.log("Google button clicked!");
+document.getElementById("google-login").addEventListener("click", async () => {
 
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: "https://dangchat.vercel.app/"
-      }
-    });
-
-    if (error) {
-      alert(error.message);
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: "https://dangchat.vercel.app/"
     }
   });
+
+  if (error) {
+    alert("Login failed: " + error.message);
+  }
+
 });
