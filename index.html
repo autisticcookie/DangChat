@@ -1,61 +1,69 @@
-<DOCTYPE html>
-  <html> 
-    <head>
-    <title>DangChat</title>
-  </head>
-    <body>
-      
-<button id="google-login">
-  Sign in with Google
-</button>
-      
+
+<!DOCTYPE html>
+<html>
+<head>
+  <title>DangChat</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+
+<body>
+
+  <button id="google-login">
+    Sign in with Google
+  </button>
+
+  <div id="account-setup" style="display:none;">
+    <h2>Create Your DangChat Account</h2>
+
+    <p>Your User ID:</p>
+    <p id="user-id"></p>
+
+    <form id="setup-form">
+      <label>Choose a username</label>
+      <input
+        id="username"
+        type="text"
+        placeholder="Enter username"
+        required
+        minlength="3"
+        maxlength="20"
+        autocomplete="username"
+      >
+
+      <label>Create a password</label>
+      <input
+        id="password"
+        type="password"
+        placeholder="Enter password"
+        required
+        minlength="8"
+        autocomplete="new-password"
+      >
+
+      <label>Retype password to confirm</label>
+      <input
+        id="confirm-password"
+        type="password"
+        placeholder="Retype password"
+        required
+        autocomplete="new-password"
+      >
+
+      <button id="create-account" type="submit">
+        Create Account
+      </button>
+    </form>
+
+    <p id="setup-message"></p>
+  </div>
+
+  <div id="account-welcome" style="display:none;">
+    <h2>Welcome to DangChat!</h2>
+    <p id="welcome-username"></p>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="script.js" defer></script> 
-      
-<div id="account-setup" style="display:none;">
-  <h2>Create Your DangChat Account</h2>
+  <script src="script.js"></script>
 
-  <p>Your User ID:</p>
-  <p id="user-id"></p>
-
-  <form id="setup-form">
-    <label>Choose a username</label>
-    <input
-      id="username"
-      type="text"
-      placeholder="Enter username"
-      required
-      minlength="3"
-      maxlength="20"
-    />
-
-    <label>Create a password</label>
-    <input
-      id="password"
-      type="password"
-      placeholder="Enter password"
-      required
-      minlength="8"
-    />
-
-    <label>Retype password to confirm</label>
-    <input
-      id="confirm-password"
-      type="password"
-      placeholder="Retype password"
-      required
-    />
-
-    <button type="submit">Create Account</button>
-  </form>
-
-  <p id="setup-message"></p>
-</div>
-
-<div id="account-welcome" style="display:none;">
-  <h2>Welcome to DangChat!</h2>
-  <p id="welcome-username"></p>
-</div>
-      
-    </body>
-  </html>
+</body>
+</html>
