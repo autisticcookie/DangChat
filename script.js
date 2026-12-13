@@ -3,7 +3,7 @@ document.getElementById("google-login").addEventListener("click", async () => {
   const { error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: {
-      redirectTo: "https://anonymousglobalchat.vercel.app/"
+      redirectTo: "https://dangchat.vercel.app/"
     }
   });
 
