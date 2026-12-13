@@ -1,6 +1,6 @@
 
-
 const SUPABASE_URL = "https://wsbxreewimndrdppnvuj.supabase.co";
+
 const SUPABASE_KEY = "sb_publishable_BF8pGlewrYwnt3O6F41dNA_vf69ztnX";
 
 const supabaseClient = window.supabase.createClient(
@@ -8,41 +8,27 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_KEY
 );
 
-document.addEventListener("DOMContentLoaded", () => {
-  const button = document.getElementById("google-login");
-
-  if (!button) {
-    console.error("Google login button not found!");
-    return;
-  }
-
-  button.addEventListener("click", async () => {
-    console.log("Google button clicked!");
-
-    button.disabled = true;
-
-    try {
-      const { error } = await supabaseClient.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: "https://dangchat.vercel.app/"
-        }
-      });
-
-      if (error) {
-        alert("Login failed: " + error.message);
-        button.disabled = false;
-      }
-    } catch (error) {
-      alert("Something went wrong: " + error.message);
-      button.disabled = false;
-    }
-  });
-});
-
+const loginButton = document.getElementById("google-login");
 const setup = document.getElementById("account-setup");
 const welcome = document.getElementById("account-welcome");
 const message = document.getElementById("setup-message");
+const form = document.getElementById("setup-form");
+
+loginButton.addEventListener("click", async () => {
+  loginButton.disabled = true;
+
+  const { error } = await supabaseClient.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: "https://dangchat.vercel.app/"
+    }
+  });
+
+  if (error) {
+    alert(error.message);
+    loginButton.disabled = false;
+  }
+});
 
 async function loadAccountSetup() {
   const { data: { user }, error } =
@@ -50,16 +36,26 @@ async function loadAccountSetup() {
 
   if (error || !user) return;
 
+  loginButton.style.display = "none";
+
   document.getElementById("user-id").textContent = user.id;
 
-  const { data: profile } = await supabaseClient
-    .from("profiles")
-    .select("username")
-    .eq("id", user.id)
-    .maybeSingle();
+  const { data: profile, error: profileError } =
+    await supabaseClient
+      .from("profiles")
+      .select("username")
+      .eq("id", user.id)
+      .maybeSingle();
+
+  if (profileError) {
+    setup.style.display = "block";
+    message.textContent = profileError.message;
+    return;
+  }
 
   if (profile) {
     welcome.style.display = "block";
+
     document.getElementById("welcome-username").textContent =
       "Username: " + profile.username;
   } else {
@@ -67,36 +63,42 @@ async function loadAccountSetup() {
   }
 }
 
-document.getElementById("setup-form")
-  .addEventListener("submit", async (e) => {
-    e.preventDefault();
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
 
-    const username = document.getElementById("username").value.trim();
-    const password = document.getElementById("password").value;
-    const confirm = document.getElementById("confirm-password").value;
+  const username =
+    document.getElementById("username").value.trim();
 
-    if (username.length < 3 || username.length > 20) {
-      message.textContent = "Username must be 3-20 characters.";
-      return;
-    }
+  const password =
+    document.getElementById("password").value;
 
-    if (!/^[a-zA-Z0-9_]+$/.test(username)) {
-      message.textContent = "Use only letters, numbers and underscores.";
-      return;
-    }
+  const confirm =
+    document.getElementById("confirm-password").value;
 
-    if (password.length < 8) {
-      message.textContent = "Password must be at least 8 characters.";
-      return;
-    }
+  const submitButton =
+    document.getElementById("create-account");
 
-    if (password !== confirm) {
-      message.textContent = "Passwords do not match!";
-      return;
-    }
+  if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
+    message.textContent =
+      "Username must be 3-20 characters, using only letters, numbers and underscores.";
+    return;
+  }
 
-    message.textContent = "Creating your account...";
+  if (password.length < 8) {
+    message.textContent =
+      "Password must be at least 8 characters.";
+    return;
+  }
 
+  if (password !== confirm) {
+    message.textContent = "Passwords do not match!";
+    return;
+  }
+
+  submitButton.disabled = true;
+  message.textContent = "Creating your account...";
+
+  try {
     const { data: { user }, error: userError } =
       await supabaseClient.auth.getUser();
 
@@ -106,7 +108,9 @@ document.getElementById("setup-form")
     }
 
     const { error: passwordError } =
-      await supabaseClient.auth.updateUser({ password });
+      await supabaseClient.auth.updateUser({
+        password: password
+      });
 
     if (passwordError) {
       message.textContent = passwordError.message;
@@ -133,6 +137,12 @@ document.getElementById("setup-form")
 
     document.getElementById("welcome-username").textContent =
       "Username: " + username;
-  });
+
+  } catch (error) {
+    message.textContent = error.message;
+  } finally {
+    submitButton.disabled = false;
+  }
+});
 
 loadAccountSetup();
