@@ -11,5 +11,51 @@
       
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="script.js" defer></script> 
+      
+<div id="account-setup" style="display:none;">
+  <h2>Create Your DangChat Account</h2>
+
+  <p>Your User ID:</p>
+  <p id="user-id"></p>
+
+  <form id="setup-form">
+    <label>Choose a username</label>
+    <input
+      id="username"
+      type="text"
+      placeholder="Enter username"
+      required
+      minlength="3"
+      maxlength="20"
+    />
+
+    <label>Create a password</label>
+    <input
+      id="password"
+      type="password"
+      placeholder="Enter password"
+      required
+      minlength="8"
+    />
+
+    <label>Retype password to confirm</label>
+    <input
+      id="confirm-password"
+      type="password"
+      placeholder="Retype password"
+      required
+    />
+
+    <button type="submit">Create Account</button>
+  </form>
+
+  <p id="setup-message"></p>
+</div>
+
+<div id="account-welcome" style="display:none;">
+  <h2>Welcome to DangChat!</h2>
+  <p id="welcome-username"></p>
+</div>
+      
     </body>
   </html>
