@@ -360,5 +360,9 @@ $("following-count").addEventListener("click", () => {
 
 // START
 
+$("my-profile-button").addEventListener("click", () => {
+  showProfile(currentUser.id);
+});
+
 loadAccountSetup();
       
