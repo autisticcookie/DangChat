@@ -1,12 +1,63 @@
 
+
 <!DOCTYPE html>
 <html>
 <head>
   <title>DangChat</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 650px;
+      margin: 30px auto;
+      padding: 15px;
+    }
+
+    input, button {
+      padding: 10px;
+      margin: 5px 0;
+    }
+
+    input {
+      box-sizing: border-box;
+      max-width: 100%;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .user-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid #ddd;
+      padding: 10px 0;
+    }
+
+    .counts {
+      display: flex;
+      gap: 25px;
+      margin: 20px 0;
+    }
+
+    .counts button {
+      border: none;
+      background: none;
+      font-size: 16px;
+    }
+
+    .section {
+      margin-top: 25px;
+    }
+  </style>
 </head>
 
 <body>
+
+  <h1>DangChat</h1>
 
   <button id="google-login">
     Sign in with Google
@@ -19,36 +70,16 @@
     <p id="user-id"></p>
 
     <form id="setup-form">
-      <label>Choose a username</label>
-      <input
-        id="username"
-        type="text"
-        placeholder="Enter username"
-        required
-        minlength="3"
-        maxlength="20"
-        autocomplete="username"
-      >
+      <p>Choose a username</p>
+      <input id="username" required minlength="3" maxlength="20">
 
-      <label>Create a password</label>
-      <input
-        id="password"
-        type="password"
-        placeholder="Enter password"
-        required
-        minlength="8"
-        autocomplete="new-password"
-      >
+      <p>Create a password</p>
+      <input id="password" type="password" required minlength="8">
 
-      <label>Retype password to confirm</label>
-      <input
-        id="confirm-password"
-        type="password"
-        placeholder="Retype password"
-        required
-        autocomplete="new-password"
-      >
+      <p>Retype password to confirm</p>
+      <input id="confirm-password" type="password" required>
 
+      <br>
       <button id="create-account" type="submit">
         Create Account
       </button>
@@ -57,10 +88,52 @@
     <p id="setup-message"></p>
   </div>
 
-  <div id="account-welcome" style="display:none;">
-    <h2>Welcome to DangChat!</h2>
-    <p id="welcome-username"></p>
+  <div id="social-app" style="display:none;">
+
+    <h2>Find People</h2>
+
+    <form id="search-form">
+      <input
+        id="search-input"
+        type="search"
+        placeholder="Search usernames..."
+        maxlength="20"
+        required
+      >
+      <button type="submit">Search</button>
+    </form>
+
+    <div id="search-message"></div>
+    <div id="search-results"></div>
+
+    <hr>
+
+    <div id="profile-view" style="display:none;">
+      <h2 id="profile-username"></h2>
+
+      <div class="counts">
+        <button id="following-count"></button>
+        <button id="followers-count"></button>
+      </div>
+
+      <button id="follow-button" style="display:none;">
+        Follow
+      </button>
+
+      <div class="section">
+        <h3>Followers</h3>
+        <div id="followers-list"></div>
+      </div>
+
+      <div class="section">
+        <h3>Following</h3>
+        <div id="following-list"></div>
+      </div>
+    </div>
+
   </div>
+
+  <p id="app-message"></p>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="script.js"></script>
