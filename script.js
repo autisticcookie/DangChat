@@ -1,6 +1,5 @@
 
 const SUPABASE_URL = "https://wsbxreewimndrdppnvuj.supabase.co";
-
 const SUPABASE_KEY = "sb_publishable_BF8pGlewrYwnt3O6F41dNA_vf69ztnX";
 
 const supabaseClient = window.supabase.createClient(
@@ -8,15 +7,14 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_KEY
 );
 
-const loginButton = document.getElementById("google-login");
-const setup = document.getElementById("account-setup");
-const welcome = document.getElementById("account-welcome");
-const message = document.getElementById("setup-message");
-const form = document.getElementById("setup-form");
+let currentUser = null;
+let currentProfileId = null;
 
-loginButton.addEventListener("click", async () => {
-  loginButton.disabled = true;
+const $ = (id) => document.getElementById(id);
 
+// GOOGLE SIGN IN
+
+$("google-login").addEventListener("click", async () => {
   const { error } = await supabaseClient.auth.signInWithOAuth({
     provider: "google",
     options: {
@@ -24,125 +22,343 @@ loginButton.addEventListener("click", async () => {
     }
   });
 
-  if (error) {
-    alert(error.message);
-    loginButton.disabled = false;
-  }
+  if (error) alert(error.message);
 });
 
+// LOAD ACCOUNT
+
 async function loadAccountSetup() {
-  const { data: { user }, error } =
-    await supabaseClient.auth.getUser();
+  const { data, error } = await supabaseClient.auth.getUser();
 
-  if (error || !user) return;
+  if (error || !data.user) return;
 
-  loginButton.style.display = "none";
+  currentUser = data.user;
 
-  document.getElementById("user-id").textContent = user.id;
+  $("google-login").style.display = "none";
+  $("user-id").textContent = currentUser.id;
 
   const { data: profile, error: profileError } =
     await supabaseClient
       .from("profiles")
-      .select("username")
-      .eq("id", user.id)
+      .select("id, username")
+      .eq("id", currentUser.id)
       .maybeSingle();
 
   if (profileError) {
-    setup.style.display = "block";
-    message.textContent = profileError.message;
+    $("account-setup").style.display = "block";
+    $("setup-message").textContent = profileError.message;
     return;
   }
 
   if (profile) {
-    welcome.style.display = "block";
-
-    document.getElementById("welcome-username").textContent =
-      "Username: " + profile.username;
+    showSocialApp();
   } else {
-    setup.style.display = "block";
+    $("account-setup").style.display = "block";
   }
 }
 
-form.addEventListener("submit", async (e) => {
+// CREATE ACCOUNT
+
+$("setup-form").addEventListener("submit", async (e) => {
   e.preventDefault();
 
-  const username =
-    document.getElementById("username").value.trim();
-
-  const password =
-    document.getElementById("password").value;
-
-  const confirm =
-    document.getElementById("confirm-password").value;
-
-  const submitButton =
-    document.getElementById("create-account");
+  const username = $("username").value.trim();
+  const password = $("password").value;
+  const confirm = $("confirm-password").value;
 
   if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
-    message.textContent =
-      "Username must be 3-20 characters, using only letters, numbers and underscores.";
+    $("setup-message").textContent =
+      "Username must be 3-20 characters. Use letters, numbers and underscores.";
     return;
   }
 
   if (password.length < 8) {
-    message.textContent =
+    $("setup-message").textContent =
       "Password must be at least 8 characters.";
     return;
   }
 
   if (password !== confirm) {
-    message.textContent = "Passwords do not match!";
+    $("setup-message").textContent = "Passwords do not match!";
     return;
   }
 
-  submitButton.disabled = true;
-  message.textContent = "Creating your account...";
+  $("create-account").disabled = true;
+  $("setup-message").textContent = "Creating account...";
 
   try {
-    const { data: { user }, error: userError } =
-      await supabaseClient.auth.getUser();
-
-    if (userError || !user) {
-      message.textContent = "Please sign in again.";
-      return;
-    }
-
     const { error: passwordError } =
-      await supabaseClient.auth.updateUser({
-        password: password
-      });
+      await supabaseClient.auth.updateUser({ password });
 
-    if (passwordError) {
-      message.textContent = passwordError.message;
-      return;
-    }
+    if (passwordError) throw passwordError;
 
     const { error } = await supabaseClient
       .from("profiles")
       .insert({
-        id: user.id,
+        id: currentUser.id,
         username: username
       });
 
     if (error) {
-      message.textContent =
+      $("setup-message").textContent =
         error.code === "23505"
           ? "That username is already taken!"
           : error.message;
       return;
     }
 
-    setup.style.display = "none";
-    welcome.style.display = "block";
-
-    document.getElementById("welcome-username").textContent =
-      "Username: " + username;
+    $("account-setup").style.display = "none";
+    showSocialApp();
 
   } catch (error) {
-    message.textContent = error.message;
+    $("setup-message").textContent = error.message;
   } finally {
-    submitButton.disabled = false;
+    $("create-account").disabled = false;
   }
 });
 
+// SHOW SOCIAL APP
+
+function showSocialApp() {
+  $("account-setup").style.display = "none";
+  $("social-app").style.display = "block";
+}
+
+// SEARCH USERS
+
+$("search-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const term = $("search-input").value.trim();
+
+  if (!term) return;
+
+  $("search-message").textContent = "Searching...";
+  $("search-results").replaceChildren();
+
+  const { data, error } = await supabaseClient
+    .from("profiles")
+    .select("id, username")
+    .ilike("username", `%${term}%`)
+    .neq("id", currentUser.id)
+    .limit(20);
+
+  if (error) {
+    $("search-message").textContent = error.message;
+    return;
+  }
+
+  if (!data.length) {
+    $("search-message").textContent = "No users found.";
+    return;
+  }
+
+  $("search-message").textContent =
+    `Found ${data.length} user(s).`;
+
+  data.forEach((user) => {
+    const item = document.createElement("div");
+    item.className = "user-item";
+
+    const name = document.createElement("span");
+    name.textContent = user.username;
+
+    const viewButton = document.createElement("button");
+    viewButton.textContent = "View Profile";
+
+    viewButton.addEventListener("click", () => {
+      showProfile(user.id);
+    });
+
+    item.append(name, viewButton);
+    $("search-results").appendChild(item);
+  });
+});
+
+// SHOW A PROFILE
+
+async function showProfile(profileId) {
+  currentProfileId = profileId;
+
+  $("profile-view").style.display = "block";
+  $("profile-username").textContent = "Loading profile...";
+
+  const { data: profile, error } = await supabaseClient
+    .from("profiles")
+    .select("id, username")
+    .eq("id", profileId)
+    .single();
+
+  if (error || !profile) {
+    $("profile-username").textContent = "Profile not found.";
+    return;
+  }
+
+  $("profile-username").textContent = profile.username;
+
+  // Get followers and following
+
+  const { data: followers, error: followersError } =
+    await supabaseClient
+      .from("follows")
+      .select("follower_id")
+      .eq("following_id", profileId);
+
+  const { data: following, error: followingError } =
+    await supabaseClient
+      .from("follows")
+      .select("following_id")
+      .eq("follower_id", profileId);
+
+  if (followersError || followingError) {
+    $("app-message").textContent =
+      followersError?.message || followingError?.message;
+    return;
+  }
+
+  const followerIds = followers.map(row => row.follower_id);
+  const followingIds = following.map(row => row.following_id);
+
+  $("followers-count").textContent =
+    `Followers (${followerIds.length})`;
+
+  $("following-count").textContent =
+    `Following (${followingIds.length})`;
+
+  // Follow button
+
+  const followButton = $("follow-button");
+
+  if (profileId === currentUser.id) {
+    followButton.style.display = "none";
+  } else {
+    followButton.style.display = "inline-block";
+
+    const { data: existingFollow } = await supabaseClient
+      .from("follows")
+      .select("follower_id")
+      .eq("follower_id", currentUser.id)
+      .eq("following_id", profileId)
+      .maybeSingle();
+
+    followButton.textContent = existingFollow
+      ? "Unfollow"
+      : "Follow";
+  }
+
+  // Show the two lists
+
+  await renderUserList(
+    $("followers-list"),
+    followerIds,
+    "No followers yet."
+  );
+
+  await renderUserList(
+    $("following-list"),
+    followingIds,
+    "Not following anyone yet."
+  );
+}
+
+// DISPLAY FOLLOWER / FOLLOWING LISTS
+
+async function renderUserList(container, ids, emptyMessage) {
+  container.replaceChildren();
+
+  if (!ids.length) {
+    container.textContent = emptyMessage;
+    return;
+  }
+
+  const { data, error } = await supabaseClient
+    .from("profiles")
+    .select("id, username")
+    .in("id", ids);
+
+  if (error) {
+    container.textContent = error.message;
+    return;
+  }
+
+  data.forEach((user) => {
+    const item = document.createElement("div");
+    item.className = "user-item";
+
+    const name = document.createElement("span");
+    name.textContent = user.username;
+
+    const button = document.createElement("button");
+    button.textContent = "View Profile";
+
+    button.addEventListener("click", () => {
+      showProfile(user.id);
+    });
+
+    item.append(name, button);
+    container.appendChild(item);
+  });
+}
+
+// FOLLOW / UNFOLLOW
+
+$("follow-button").addEventListener("click", async () => {
+  if (!currentProfileId) return;
+
+  const button = $("follow-button");
+  button.disabled = true;
+
+  try {
+    const { data: existingFollow, error: lookupError } =
+      await supabaseClient
+        .from("follows")
+        .select("follower_id")
+        .eq("follower_id", currentUser.id)
+        .eq("following_id", currentProfileId)
+        .maybeSingle();
+
+    if (lookupError) throw lookupError;
+
+    if (existingFollow) {
+      const { error } = await supabaseClient
+        .from("follows")
+        .delete()
+        .eq("follower_id", currentUser.id)
+        .eq("following_id", currentProfileId);
+
+      if (error) throw error;
+
+    } else {
+      const { error } = await supabaseClient
+        .from("follows")
+        .insert({
+          follower_id: currentUser.id,
+          following_id: currentProfileId
+        });
+
+      if (error) throw error;
+    }
+
+    await showProfile(currentProfileId);
+
+  } catch (error) {
+    $("app-message").textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
+// CLICK COUNTS TO VIEW LISTS
+
+$("followers-count").addEventListener("click", () => {
+  $("followers-list").scrollIntoView({ behavior: "smooth" });
+});
+
+$("following-count").addEventListener("click", () => {
+  $("following-list").scrollIntoView({ behavior: "smooth" });
+});
+
+// START
+
 loadAccountSetup();
+      
