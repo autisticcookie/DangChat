@@ -664,6 +664,7 @@ async function loadMessages() {
 }
 
 
+
 // SEND MESSAGE
 
 $("send-message-form").addEventListener("submit", async (e) => {
@@ -690,9 +691,9 @@ $("send-message-form").addEventListener("submit", async (e) => {
   }
 
   input.value = "";
-  await loadMessages();
-});
 
+  // Realtime will automatically refresh the messages.
+});
 
 // LIVE MESSAGE UPDATES
 
