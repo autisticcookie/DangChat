@@ -122,6 +122,10 @@ $("setup-form").addEventListener("submit", async (e) => {
 function showSocialApp() {
   $("account-setup").style.display = "none";
   $("social-app").style.display = "block";
+
+  loadServers();
+  checkInviteLink();
+}
 }
 
 // SEARCH USERS
@@ -366,3 +370,407 @@ $("my-profile-button").addEventListener("click", () => {
 
 loadAccountSetup();
       
+// ================================
+// DANGCHAT SERVER SYSTEM
+// ================================
+
+let activeServerId = null;
+let activeChannelId = null;
+let messageSubscription = null;
+let latestInviteLink = "";
+
+// LOAD SERVERS
+
+async function loadServers() {
+  if (!currentUser) return;
+
+  const list = $("server-list");
+  list.replaceChildren();
+
+  const { data: memberships, error } = await supabaseClient
+    .from("server_members")
+    .select("server_id")
+    .eq("user_id", currentUser.id);
+
+  if (error) {
+    $("server-message").textContent = error.message;
+    return;
+  }
+
+  if (!memberships.length) {
+    $("server-message").textContent = "You haven't joined any servers yet.";
+    return;
+  }
+
+  const serverIds = memberships.map(row => row.server_id);
+
+  const { data: servers, error: serverError } = await supabaseClient
+    .from("servers")
+    .select("id, name")
+    .in("id", serverIds);
+
+  if (serverError) {
+    $("server-message").textContent = serverError.message;
+    return;
+  }
+
+  $("server-message").textContent = "";
+
+  servers.forEach(server => {
+    const button = document.createElement("button");
+    button.textContent = server.name;
+
+    button.addEventListener("click", () => {
+      openServer(server.id);
+    });
+
+    list.appendChild(button);
+  });
+}
+
+// CREATE SERVER
+
+$("create-server-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const name = $("server-name").value.trim();
+
+  if (!name) return;
+
+  $("server-message").textContent = "Creating server...";
+
+  const { data, error } = await supabaseClient
+    .from("servers")
+    .insert({
+      name: name,
+      owner_id: currentUser.id
+    })
+    .select("id")
+    .single();
+
+  if (error) {
+    $("server-message").textContent = error.message;
+    return;
+  }
+
+  $("server-name").value = "";
+  $("server-message").textContent = "Server created!";
+
+  await loadServers();
+  await openServer(data.id);
+});
+
+// OPEN SERVER
+
+async function openServer(serverId) {
+  activeServerId = serverId;
+  activeChannelId = null;
+
+  $("server-panel").style.display = "block";
+  $("text-channel-panel").style.display = "none";
+  $("voice-channel-panel").style.display = "none";
+
+  const { data: server, error } = await supabaseClient
+    .from("servers")
+    .select("id, name")
+    .eq("id", serverId)
+    .single();
+
+  if (error) {
+    $("server-message").textContent = error.message;
+    return;
+  }
+
+  $("active-server-name").textContent = server.name;
+
+  await loadChannels();
+}
+
+// LOAD CHANNELS
+
+async function loadChannels() {
+  const list = $("channel-list");
+  list.replaceChildren();
+
+  const { data, error } = await supabaseClient
+    .from("server_channels")
+    .select("id, name, type")
+    .eq("server_id", activeServerId)
+    .order("created_at");
+
+  if (error) {
+    $("server-message").textContent = error.message;
+    return;
+  }
+
+  data.forEach(channel => {
+    const button = document.createElement("button");
+
+    button.textContent =
+      (channel.type === "text" ? "# " : "🔊 ") + channel.name;
+
+    button.addEventListener("click", () => {
+      if (channel.type === "text") {
+        openTextChannel(channel);
+      } else {
+        openVoiceChannel(channel);
+      }
+    });
+
+    list.appendChild(button);
+  });
+}
+
+// CREATE CHANNEL
+
+$("create-channel-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  if (!activeServerId) return;
+
+  const name = $("channel-name").value.trim();
+  const type = $("channel-type").value;
+
+  if (!name) return;
+
+  const { error } = await supabaseClient
+    .from("server_channels")
+    .insert({
+      server_id: activeServerId,
+      name: name,
+      type: type
+    });
+
+  if (error) {
+    $("server-message").textContent = error.message;
+    return;
+  }
+
+  $("channel-name").value = "";
+  $("server-message").textContent = "Channel created!";
+
+  await loadChannels();
+});
+
+// OPEN TEXT CHANNEL
+
+async function openTextChannel(channel) {
+  activeChannelId = channel.id;
+
+  $("text-channel-panel").style.display = "block";
+  $("voice-channel-panel").style.display = "none";
+
+  $("active-channel-name").textContent = "# " + channel.name;
+
+  await loadMessages();
+  subscribeToMessages();
+}
+
+// OPEN VOICE CHANNEL
+
+function openVoiceChannel(channel) {
+  $("text-channel-panel").style.display = "none";
+  $("voice-channel-panel").style.display = "block";
+
+  $("active-voice-channel-name").textContent =
+    "🔊 " + channel.name;
+}
+
+// LOAD MESSAGES
+
+async function loadMessages() {
+  const list = $("message-list");
+  list.replaceChildren();
+
+  const { data, error } = await supabaseClient
+    .from("server_messages")
+    .select("id, sender_id, content, created_at")
+    .eq("channel_id", activeChannelId)
+    .order("created_at", { ascending: true })
+    .limit(100);
+
+  if (error) {
+    list.textContent = error.message;
+    return;
+  }
+
+  if (!data.length) {
+    list.textContent = "No messages yet. Start the conversation!";
+    return;
+  }
+
+  const userIds = [...new Set(data.map(message => message.sender_id))];
+
+  const { data: profiles } = await supabaseClient
+    .from("profiles")
+    .select("id, username")
+    .in("id", userIds);
+
+  const usernames = new Map(
+    (profiles || []).map(profile => [profile.id, profile.username])
+  );
+
+  data.forEach(message => {
+    const item = document.createElement("div");
+    item.className = "user-item";
+
+    const text = document.createElement("span");
+    const username = usernames.get(message.sender_id) || "Unknown user";
+
+    text.textContent = username + ": " + message.content;
+
+    item.appendChild(text);
+    list.appendChild(item);
+  });
+
+  list.scrollTop = list.scrollHeight;
+}
+
+// SEND MESSAGE
+
+$("send-message-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  if (!activeChannelId) return;
+
+  const input = $("message-input");
+  const content = input.value.trim();
+
+  if (!content) return;
+
+  const { error } = await supabaseClient
+    .from("server_messages")
+    .insert({
+      channel_id: activeChannelId,
+      sender_id: currentUser.id,
+      content: content
+    });
+
+  if (error) {
+    $("server-message").textContent = error.message;
+    return;
+  }
+
+  input.value = "";
+  await loadMessages();
+});
+
+// LIVE MESSAGE UPDATES
+
+function subscribeToMessages() {
+  if (messageSubscription) {
+    supabaseClient.removeChannel(messageSubscription);
+  }
+
+  const channelId = activeChannelId;
+
+  messageSubscription = supabaseClient
+    .channel("messages-" + channelId)
+    .on(
+      "postgres_changes",
+      {
+        event: "INSERT",
+        schema: "public",
+        table: "server_messages",
+        filter: "channel_id=eq." + channelId
+      },
+      () => {
+        if (activeChannelId === channelId) {
+          loadMessages();
+        }
+      }
+    )
+    .subscribe();
+}
+
+// CREATE INVITE
+
+$("create-invite-button").addEventListener("click", async () => {
+  if (!activeServerId) return;
+
+  const code = crypto.randomUUID().replaceAll("-", "").slice(0, 12);
+
+  const { error } = await supabaseClient
+    .from("server_invites")
+    .insert({
+      server_id: activeServerId,
+      code: code,
+      created_by: currentUser.id
+    });
+
+  if (error) {
+    $("server-message").textContent = error.message;
+    return;
+  }
+
+  latestInviteLink =
+    window.location.origin + "/?invite=" + code;
+
+  $("copy-invite-button").style.display = "inline-block";
+  $("server-message").textContent = "Invite link created!";
+});
+
+// COPY INVITE
+
+$("copy-invite-button").addEventListener("click", async () => {
+  if (!latestInviteLink) return;
+
+  try {
+    await navigator.clipboard.writeText(latestInviteLink);
+    $("server-message").textContent = "Invite link copied!";
+  } catch (error) {
+    $("server-message").textContent =
+      "Couldn't copy automatically. Invite link: " + latestInviteLink;
+  }
+});
+
+// JOIN SERVER
+
+$("join-server-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const code = $("invite-code").value.trim();
+
+  if (!code) return;
+
+  await joinServer(code);
+});
+
+// JOIN USING INVITE CODE
+
+async function joinServer(code) {
+  $("server-message").textContent = "Joining server...";
+
+  const { data, error } = await supabaseClient.rpc(
+    "join_server_by_invite",
+    { p_code: code }
+  );
+
+  if (error) {
+    $("server-message").textContent = error.message;
+    return;
+  }
+
+  $("invite-code").value = "";
+  $("server-message").textContent = "Successfully joined server!";
+
+  await loadServers();
+  await openServer(data);
+}
+
+// CHECK FOR INVITE IN URL
+
+async function checkInviteLink() {
+  const params = new URLSearchParams(window.location.search);
+  const code = params.get("invite");
+
+  if (!code || !currentUser) return;
+
+  window.history.replaceState(
+    {},
+    document.title,
+    window.location.pathname
+  );
+
+  await joinServer(code);
+}
