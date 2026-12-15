@@ -465,14 +465,10 @@ $("create-server-form").addEventListener("submit", async (e) => {
 
   $("server-message").textContent = "Creating server...";
 
-  const { data, error } = await supabaseClient
-    .from("servers")
-    .insert({
-      name: name,
-      owner_id: currentUser.id
-    })
-    .select("id")
-    .single();
+  const { data, error } = await supabaseClient.rpc(
+    "create_server",
+    { p_name: name }
+  );
 
   if (error) {
     $("server-message").textContent = error.message;
@@ -480,12 +476,12 @@ $("create-server-form").addEventListener("submit", async (e) => {
   }
 
   $("server-name").value = "";
-  $("server-message").textContent = "Server created!";
+
+  $("server-message").textContent = "Server created successfully!";
 
   await loadServers();
-  await openServer(data.id);
+  await openServer(data);
 });
-
 
 // OPEN SERVER
 
