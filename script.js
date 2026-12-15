@@ -1,6 +1,12 @@
 
+// ==================================
+// SUPABASE CONNECTION
+// ==================================
+
 const SUPABASE_URL = "https://wsbxreewimndrdppnvuj.supabase.co";
-const SUPABASE_KEY = "sb_publishable_BF8pGlewrYwnt3O6F41dNA_vf69ztnX";
+
+// Keep your existing Supabase publishable key here.
+const SUPABASE_KEY = "PASTE_YOUR_EXISTING_PUBLISHABLE_KEY_HERE";
 
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
@@ -10,9 +16,17 @@ const supabaseClient = window.supabase.createClient(
 let currentUser = null;
 let currentProfileId = null;
 
+let activeServerId = null;
+let activeChannelId = null;
+let messageSubscription = null;
+let latestInviteLink = "";
+
 const $ = (id) => document.getElementById(id);
 
+
+// ==================================
 // GOOGLE SIGN IN
+// ==================================
 
 $("google-login").addEventListener("click", async () => {
   const { error } = await supabaseClient.auth.signInWithOAuth({
@@ -25,7 +39,10 @@ $("google-login").addEventListener("click", async () => {
   if (error) alert(error.message);
 });
 
+
+// ==================================
 // LOAD ACCOUNT
+// ==================================
 
 async function loadAccountSetup() {
   const { data, error } = await supabaseClient.auth.getUser();
@@ -57,7 +74,10 @@ async function loadAccountSetup() {
   }
 }
 
+
+// ==================================
 // CREATE ACCOUNT
+// ==================================
 
 $("setup-form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -117,7 +137,10 @@ $("setup-form").addEventListener("submit", async (e) => {
   }
 });
 
+
+// ==================================
 // SHOW SOCIAL APP
+// ==================================
 
 function showSocialApp() {
   $("account-setup").style.display = "none";
@@ -126,9 +149,11 @@ function showSocialApp() {
   loadServers();
   checkInviteLink();
 }
-}
 
+
+// ==================================
 // SEARCH USERS
+// ==================================
 
 $("search-form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -179,7 +204,10 @@ $("search-form").addEventListener("submit", async (e) => {
   });
 });
 
+
+// ==================================
 // SHOW A PROFILE
+// ==================================
 
 async function showProfile(profileId) {
   currentProfileId = profileId;
@@ -199,8 +227,6 @@ async function showProfile(profileId) {
   }
 
   $("profile-username").textContent = profile.username;
-
-  // Get followers and following
 
   const { data: followers, error: followersError } =
     await supabaseClient
@@ -229,8 +255,6 @@ async function showProfile(profileId) {
   $("following-count").textContent =
     `Following (${followingIds.length})`;
 
-  // Follow button
-
   const followButton = $("follow-button");
 
   if (profileId === currentUser.id) {
@@ -250,8 +274,6 @@ async function showProfile(profileId) {
       : "Follow";
   }
 
-  // Show the two lists
-
   await renderUserList(
     $("followers-list"),
     followerIds,
@@ -265,7 +287,10 @@ async function showProfile(profileId) {
   );
 }
 
+
+// ==================================
 // DISPLAY FOLLOWER / FOLLOWING LISTS
+// ==================================
 
 async function renderUserList(container, ids, emptyMessage) {
   container.replaceChildren();
@@ -304,7 +329,10 @@ async function renderUserList(container, ids, emptyMessage) {
   });
 }
 
+
+// ==================================
 // FOLLOW / UNFOLLOW
+// ==================================
 
 $("follow-button").addEventListener("click", async () => {
   if (!currentProfileId) return;
@@ -352,7 +380,10 @@ $("follow-button").addEventListener("click", async () => {
   }
 });
 
+
+// ==================================
 // CLICK COUNTS TO VIEW LISTS
+// ==================================
 
 $("followers-count").addEventListener("click", () => {
   $("followers-list").scrollIntoView({ behavior: "smooth" });
@@ -362,22 +393,15 @@ $("following-count").addEventListener("click", () => {
   $("following-list").scrollIntoView({ behavior: "smooth" });
 });
 
-// START
-
 $("my-profile-button").addEventListener("click", () => {
   showProfile(currentUser.id);
 });
 
-loadAccountSetup();
-      
-// ================================
-// DANGCHAT SERVER SYSTEM
-// ================================
 
-let activeServerId = null;
-let activeChannelId = null;
-let messageSubscription = null;
-let latestInviteLink = "";
+// ==================================
+// DANGCHAT SERVER SYSTEM
+// ==================================
+
 
 // LOAD SERVERS
 
@@ -398,7 +422,8 @@ async function loadServers() {
   }
 
   if (!memberships.length) {
-    $("server-message").textContent = "You haven't joined any servers yet.";
+    $("server-message").textContent =
+      "You haven't joined any servers yet.";
     return;
   }
 
@@ -427,6 +452,7 @@ async function loadServers() {
     list.appendChild(button);
   });
 }
+
 
 // CREATE SERVER
 
@@ -460,15 +486,24 @@ $("create-server-form").addEventListener("submit", async (e) => {
   await openServer(data.id);
 });
 
+
 // OPEN SERVER
 
 async function openServer(serverId) {
   activeServerId = serverId;
   activeChannelId = null;
 
+  if (messageSubscription) {
+    await supabaseClient.removeChannel(messageSubscription);
+    messageSubscription = null;
+  }
+
   $("server-panel").style.display = "block";
   $("text-channel-panel").style.display = "none";
   $("voice-channel-panel").style.display = "none";
+  $("copy-invite-button").style.display = "none";
+
+  latestInviteLink = "";
 
   const { data: server, error } = await supabaseClient
     .from("servers")
@@ -485,6 +520,7 @@ async function openServer(serverId) {
 
   await loadChannels();
 }
+
 
 // LOAD CHANNELS
 
@@ -521,6 +557,7 @@ async function loadChannels() {
   });
 }
 
+
 // CREATE CHANNEL
 
 $("create-channel-form").addEventListener("submit", async (e) => {
@@ -552,6 +589,7 @@ $("create-channel-form").addEventListener("submit", async (e) => {
   await loadChannels();
 });
 
+
 // OPEN TEXT CHANNEL
 
 async function openTextChannel(channel) {
@@ -566,6 +604,7 @@ async function openTextChannel(channel) {
   subscribeToMessages();
 }
 
+
 // OPEN VOICE CHANNEL
 
 function openVoiceChannel(channel) {
@@ -575,6 +614,7 @@ function openVoiceChannel(channel) {
   $("active-voice-channel-name").textContent =
     "🔊 " + channel.name;
 }
+
 
 // LOAD MESSAGES
 
@@ -595,7 +635,8 @@ async function loadMessages() {
   }
 
   if (!data.length) {
-    list.textContent = "No messages yet. Start the conversation!";
+    list.textContent =
+      "No messages yet. Start the conversation!";
     return;
   }
 
@@ -626,6 +667,7 @@ async function loadMessages() {
   list.scrollTop = list.scrollHeight;
 }
 
+
 // SEND MESSAGE
 
 $("send-message-form").addEventListener("submit", async (e) => {
@@ -655,6 +697,7 @@ $("send-message-form").addEventListener("submit", async (e) => {
   await loadMessages();
 });
 
+
 // LIVE MESSAGE UPDATES
 
 function subscribeToMessages() {
@@ -683,12 +726,15 @@ function subscribeToMessages() {
     .subscribe();
 }
 
+
 // CREATE INVITE
 
 $("create-invite-button").addEventListener("click", async () => {
   if (!activeServerId) return;
 
-  const code = crypto.randomUUID().replaceAll("-", "").slice(0, 12);
+  const code = crypto.randomUUID()
+    .replaceAll("-", "")
+    .slice(0, 12);
 
   const { error } = await supabaseClient
     .from("server_invites")
@@ -710,6 +756,7 @@ $("create-invite-button").addEventListener("click", async () => {
   $("server-message").textContent = "Invite link created!";
 });
 
+
 // COPY INVITE
 
 $("copy-invite-button").addEventListener("click", async () => {
@@ -717,12 +764,15 @@ $("copy-invite-button").addEventListener("click", async () => {
 
   try {
     await navigator.clipboard.writeText(latestInviteLink);
+
     $("server-message").textContent = "Invite link copied!";
+
   } catch (error) {
     $("server-message").textContent =
       "Couldn't copy automatically. Invite link: " + latestInviteLink;
   }
 });
+
 
 // JOIN SERVER
 
@@ -735,6 +785,7 @@ $("join-server-form").addEventListener("submit", async (e) => {
 
   await joinServer(code);
 });
+
 
 // JOIN USING INVITE CODE
 
@@ -758,6 +809,7 @@ async function joinServer(code) {
   await openServer(data);
 }
 
+
 // CHECK FOR INVITE IN URL
 
 async function checkInviteLink() {
@@ -774,3 +826,26 @@ async function checkInviteLink() {
 
   await joinServer(code);
 }
+
+
+// ==================================
+// RESTORE LOGIN SESSION
+// ==================================
+
+async function initializeApp() {
+  $("google-login").style.display = "inline-block";
+
+  const { data, error } = await supabaseClient.auth.getSession();
+
+  if (error) {
+    $("app-message").textContent = error.message;
+    return;
+  }
+
+  if (data.session) {
+    await loadAccountSetup();
+  }
+}
+
+initializeApp();
+    
