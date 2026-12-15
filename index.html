@@ -1,5 +1,4 @@
 
-
 <!DOCTYPE html>
 <html>
 <head>
@@ -14,14 +13,11 @@
       padding: 15px;
     }
 
-    input, button {
+    input, button, select {
       padding: 10px;
       margin: 5px 0;
-    }
-
-    input {
-      box-sizing: border-box;
       max-width: 100%;
+      box-sizing: border-box;
     }
 
     button {
@@ -52,6 +48,24 @@
     .section {
       margin-top: 25px;
     }
+
+    #message-list {
+      max-height: 350px;
+      overflow-y: auto;
+      border: 1px solid #ddd;
+      padding: 10px;
+      min-height: 80px;
+      overflow-wrap: anywhere;
+    }
+
+    #server-list button,
+    #channel-list button {
+      margin: 5px;
+    }
+
+    #server-panel {
+      margin-top: 20px;
+    }
   </style>
 </head>
 
@@ -62,6 +76,8 @@
   <button id="google-login">
     Sign in with Google
   </button>
+
+  <!-- ACCOUNT SETUP -->
 
   <div id="account-setup" style="display:none;">
     <h2>Create Your DangChat Account</h2>
@@ -87,65 +103,13 @@
 
     <p id="setup-message"></p>
   </div>
-<hr>
 
-<div id="servers-section">
-  <h2>My Servers</h2>
+  <!-- SOCIAL APP -->
 
-  <form id="create-server-form">
-    <input id="server-name" placeholder="Server name" maxlength="50" required>
-    <button type="submit">Create Server</button>
-  </form>
-
-  <form id="join-server-form">
-    <input id="invite-code" placeholder="Invite code" required>
-    <button type="submit">Join Server</button>
-  </form>
-
-  <p id="server-message"></p>
-  <div id="server-list"></div>
-
-  <div id="server-panel" style="display:none;">
-    <hr>
-    <h2 id="active-server-name"></h2>
-
-    <button id="create-invite-button">Create Invite Link</button>
-    <button id="copy-invite-button" style="display:none;">Copy Invite</button>
-
-    <h3>Channels</h3>
-
-    <form id="create-channel-form">
-      <input id="channel-name" placeholder="Channel name" maxlength="50" required>
-      <select id="channel-type">
-        <option value="text">Text Channel</option>
-        <option value="voice">Voice Channel</option>
-      </select>
-      <button type="submit">Add Channel</button>
-    </form>
-
-    <div id="channel-list"></div>
-
-    <div id="text-channel-panel" style="display:none;">
-      <h3 id="active-channel-name"></h3>
-      <div id="message-list"></div>
-
-      <form id="send-message-form">
-        <input id="message-input" placeholder="Write a message..." maxlength="3000" required>
-        <button type="submit">Send</button>
-      </form>
-    </div>
-
-    <div id="voice-channel-panel" style="display:none;">
-      <h3 id="active-voice-channel-name"></h3>
-      <p>Voice chat is coming next!</p>
-    </div>
-  </div>
-</div>
-  
   <div id="social-app" style="display:none;">
-    
-<button id="my-profile-button">My Profile</button>
-  
+
+    <button id="my-profile-button">My Profile</button>
+
     <h2>Find People</h2>
 
     <form id="search-form">
@@ -163,6 +127,8 @@
     <div id="search-results"></div>
 
     <hr>
+
+    <!-- PROFILE -->
 
     <div id="profile-view" style="display:none;">
       <h2 id="profile-username"></h2>
@@ -184,6 +150,98 @@
       <div class="section">
         <h3>Following</h3>
         <div id="following-list"></div>
+      </div>
+    </div>
+
+    <hr>
+
+    <!-- SERVERS -->
+
+    <div id="servers-section">
+      <h2>My Servers</h2>
+
+      <form id="create-server-form">
+        <input
+          id="server-name"
+          placeholder="Server name"
+          maxlength="50"
+          required
+        >
+        <button type="submit">Create Server</button>
+      </form>
+
+      <form id="join-server-form">
+        <input
+          id="invite-code"
+          placeholder="Invite code"
+          required
+        >
+        <button type="submit">Join Server</button>
+      </form>
+
+      <p id="server-message"></p>
+      <div id="server-list"></div>
+
+      <div id="server-panel" style="display:none;">
+
+        <hr>
+
+        <h2 id="active-server-name"></h2>
+
+        <button id="create-invite-button">
+          Create Invite Link
+        </button>
+
+        <button id="copy-invite-button" style="display:none;">
+          Copy Invite
+        </button>
+
+        <h3>Channels</h3>
+
+        <form id="create-channel-form">
+          <input
+            id="channel-name"
+            placeholder="Channel name"
+            maxlength="50"
+            required
+          >
+
+          <select id="channel-type">
+            <option value="text">Text Channel</option>
+            <option value="voice">Voice Channel</option>
+          </select>
+
+          <button type="submit">Add Channel</button>
+        </form>
+
+        <div id="channel-list"></div>
+
+        <!-- TEXT CHANNEL -->
+
+        <div id="text-channel-panel" style="display:none;">
+          <h3 id="active-channel-name"></h3>
+
+          <div id="message-list"></div>
+
+          <form id="send-message-form">
+            <input
+              id="message-input"
+              placeholder="Write a message..."
+              maxlength="3000"
+              required
+            >
+
+            <button type="submit">Send</button>
+          </form>
+        </div>
+
+        <!-- VOICE CHANNEL -->
+
+        <div id="voice-channel-panel" style="display:none;">
+          <h3 id="active-voice-channel-name"></h3>
+          <p>Voice chat is coming next!</p>
+        </div>
+
       </div>
     </div>
 
