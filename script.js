@@ -6,7 +6,7 @@
 const SUPABASE_URL = "https://wsbxreewimndrdppnvuj.supabase.co";
 
 // Keep your existing Supabase publishable key here.
-const SUPABASE_KEY = "PASTE_YOUR_EXISTING_PUBLISHABLE_KEY_HERE";
+const SUPABASE_KEY = "sb_publishable_BF8pGlewrYwnt3O6F41dNA_vf69ztnX";
 
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
